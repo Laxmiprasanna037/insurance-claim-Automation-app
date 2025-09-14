@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Claims Automation</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center">
+  <div class="bg-white p-8 rounded-xl shadow-md w-full max-w-md">
+    <h1 class="text-2xl font-bold mb-4 text-center">Claims Automation System</h1>
+    <form id="uploadForm">
+      <input type="file" id="file" name="file" accept=".pdf,.png,.jpg,.jpeg" class="mb-4 w-full p-2 border rounded" required/>
+      <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded w-full hover:bg-blue-700">Upload & Analyze</button>
+    </form>
+    <div id="result" class="mt-6 text-center text-lg font-semibold"></div>
+    <div id="details" class="mt-4 text-sm text-left hidden">
+      <h2 class="text-lg font-semibold">Extracted Entities</h2>
+      <ul class="list-disc ml-6 mt-1" id="entityList"></ul>
+      <p class="mt-2 font-medium" id="reasonText"></p>
+    </div>
+    <div id="fields" class="mt-4 text-sm text-left hidden">
+      <h2 class="text-lg font-semibold">Key Fields</h2>
+      <ul class="list-disc ml-6 mt-1" id="fieldList"></ul>
+    </div>
+  </div>
+  <script>
+    const form=document.getElementById('uploadForm');
+    const result=document.getElementById('result');
+    const entityList=document.getElementById('entityList');
+    const reasonText=document.getElementById('reasonText');
+    const details=document.getElementById('details');
+    const fieldList=document.getElementById('fieldList');
+    const fieldBox=document.getElementById('fields');
+
+    form.addEventListener('submit',async(e)=>{
+      e.preventDefault();
+      const fileInput=document.getElementById('file');
+      const formData=new FormData();
+      formData.append('file',fileInput.files[0]);
+
+      result.textContent="Processing...";
+      entityList.innerHTML="";
+      reasonText.textContent="";
+      fieldList.innerHTML="";
+      details.classList.add('hidden');
+      fieldBox.classList.add('hidden');
+
+      try {
+        const res=await fetch('/analyze',{method:'POST',body:formData});
+        const data=await res.json();
+
+        result.textContent="Decision: "+data.decision;
+        reasonText.textContent="Reason: "+data.reason;
+
+        for(const [key,values] of Object.entries(data.entities)){
+          if(values.length>0){
+            const item=document.createElement('li');
+            item.innerHTML=`<strong>${key}</strong>: ${values.join(', ')}`;
+            entityList.appendChild(item);
+          }
+        }
+        for(const [key,val] of Object.entries(data.fields||{})){
+          const item=document.createElement('li');
+          item.innerHTML=`<strong>${key}</strong>: ${val}`;
+          fieldList.appendChild(item);
+        }
+
+        details.classList.remove('hidden');
+        fieldBox.classList.remove('hidden');
+      } catch (err) {
+        result.textContent="❌ Error: Something went wrong.";
+      }
+    });
+  </script>
+</body>
+</html>
